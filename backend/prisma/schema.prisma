@@ -1,15 +1,64 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
-  provider = "prisma-client-js"
-  output   = "../generated/prisma"
+provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+provider = "postgresql"
+url = env("DATABASE_URL")
+}
+
+enum TaskStatus {
+BELUM_DIMULAI
+SEDANG_DIKERJAKAN
+SELESAI
+}
+
+enum TaskAction {
+CREATED
+STARTED
+STATUS_CHANGED
+FINISHED
+COMMENT
+DELETED
+}
+
+model User {
+id Int @id @default(autoincrement())
+email String @unique
+passwordHash String
+createdAt DateTime @default(now())
+
+tasks Task[] @relation("UserTasks")
+logs TaskLog[]
+}
+
+model Task {
+id Int @id @default(autoincrement())
+title String
+description String?
+assignee String?
+status TaskStatus
+dateCreated DateTime @db.Date
+dateStart DateTime? @db.Date
+dateDue DateTime? @db.Date
+updatedAt DateTime @default(now())
+createdBy Int?
+creator User? @relation("UserTasks", fields: [createdBy], references: [id])
+
+logs TaskLog[]
+
+@@index([status])
+}
+
+model TaskLog {
+id Int @id @default(autoincrement())
+taskId Int
+task Task @relation(fields: [taskId], references: [id])
+action TaskAction
+note String?
+at DateTime @default(now())
+byUser Int?
+author User? @relation(fields: [byUser], references: [id])
+
+@@index([taskId])
 }
